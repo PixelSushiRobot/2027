@@ -46,7 +46,9 @@ Append a query string to the URL:
 
 ## Before launch
 
-- [ ] Add a 1200×630 `og-image.png`, uncomment the `og:image` tag in `index.html`, and set `twitter:card` to `summary_large_image`
+- [x] Add `og-image.png` share image and its meta tags
+- [x] Share URL: https://twentytwentyseven.tez.page/ (og:url + canonical); share image served from https://pixelsushirobot.github.io/2027/og-image.png
+- [x] Deploy `og-image.png` at the site root, then check the preview with a card validator (e.g. opengraph.xyz)
 - [ ] Re-add the Cloudflare Web Analytics snippet (removed from the test build)
 - [ ] Confirm `icon.svg`, `favicon.png`, `apple-touch-icon.png` and `site.webmanifest` are deployed alongside the page
 - [ ] Remove "(Test)" from the `<title>`
