@@ -36,6 +36,7 @@ dialog.modal::backdrop {
 
 /* Section tags are <p>s too; keep them lime-on-black inside modals */
 .modal .section-tag {
+    max-width: calc(100% - 2.75rem);
     line-height: 1.4;
     color: var(--lime);
 }
@@ -396,45 +397,107 @@ dialog.waitlist {
 
 /* ---------- Responsive ---------- */
 
+@media (max-width: 1180px) {
+    .nav-clock-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    nav {
+        padding: 0 1.25rem;
+    }
+
+    .nav-links a {
+        padding: 0 .7rem;
+        font-size: .85rem;
+        letter-spacing: .06em;
+    }
+
+    .nav-cta {
+        padding: .5rem .9rem;
+        font-size: .9rem;
+    }
+}
+
+@media (max-width: 960px) {
+    section.hero {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+    }
+
+    .hero-left {
+        padding: 2rem clamp(1.25rem, 5vw, 3rem) 1.5rem;
+    }
+
+    .hero h1 {
+        font-size: clamp(2.75rem, 12vw, 5.5rem);
+    }
+
+    .hero-sub {
+        max-width: 560px;
+    }
+
+    .hero-right {
+        width: min(100%, 640px);
+        justify-self: center;
+        padding: 3.5rem 0 4.5rem;
+    }
+
+    .coin-hero {
+        --coin-size: min(18rem, 56vw);
+        width: auto;
+        max-width: 100%;
+        transform: translateY(-1.5rem);
+    }
+
+    /* Pin the stickers to the corners so they frame the coin */
+    .hero-sticker-1 { top: 1%; right: 4%; }
+    .hero-sticker-2 { bottom: 3%; left: 5%; }
+    .hero-sticker-3 { bottom: 5%; right: 5%; }
+    .hero-sticker-4 { top: 4%; left: 5%; }
+    .hero-sticker-5 { top: 40%; left: 3%; }
+    .hero-sticker-6 { top: 26%; right: 3%; }
+
+    /* A flat coin needs far less height than a bouncing one */
+    .is-2027 .hero-right {
+        padding: 7rem 0 6rem;
+    }
+
+    .is-2027 .coin-hero {
+        height: calc(var(--coin-size) * .6);
+        justify-content: center;
+        align-items: center;
+        transform: none;
+    }
+
+    .is-2027 .coin-dead .coin-stack {
+        transform: none;
+    }
+
+    .is-2027 .coin-dead .coin-shadow {
+        bottom: 0;
+    }
+
+    .is-2027 .hero-sticker-5 { display: none; }
+    .is-2027 .hero-sticker-6 { display: none; }
+}
+
+@media (max-width: 900px) {
+    .nav-links {
+        display: none;
+    }
+}
+
 @media (max-width: 768px) {
     nav {
         padding: 0 1rem;
     }
 
-    .hero,
     .what-grid {
         grid-template-columns: 1fr;
-    }
-
-    .hero-left {
-        padding: 3rem 1.25rem 2rem;
-    }
-
-    .hero h1 {
-        font-size: clamp(2.75rem, 13vw, 5rem);
-    }
-
-    .hero-right {
-        min-height: 50vw;
-        padding-top: 0;
-    }
-
-    .coin-hero {
-        --coin-size: min(24rem, 70vw);
-        transform: translateY(-1.5rem);
-    }
-
-    /* Negative offsets get clipped once the right column is full width */
-    .hero-sticker-2 {
-        left: 4%;
-    }
-
-    .hero-sticker-4 {
-        left: 4%;
-    }
-
-    .hero-sticker-5 {
-        left: 6%;
     }
 
     .countdown-unit {
@@ -460,8 +523,73 @@ dialog.waitlist {
         padding: 1.5rem 1.25rem;
     }
 
-    .coin-display,
-    .nav-links {
+    .coin-display {
+        display: none;
+    }
+}
+
+@media (max-width: 560px) {
+    nav {
+        padding: 0 .6rem;
+    }
+
+    .nav-logo {
+        font-size: 1.3rem;
+    }
+
+    .nav-actions {
+        gap: .4rem;
+    }
+
+    .nav-clock {
+        padding: .35rem .4rem;
+        border-width: 2px;
+        font-size: .75rem;
+    }
+
+    .nav-cta {
+        padding: .4rem .55rem;
+        font-size: .75rem;
+    }
+
+    .hero-eyebrow {
+        font-size: .8rem;
+        letter-spacing: .1em;
+    }
+
+    .hero-sub {
+        font-size: 1rem;
+    }
+
+    .hero .btn-primary,
+    .hero .btn-secondary {
+        padding: .75rem 1.1rem;
+        font-size: .9rem;
+    }
+
+    .hero-right {
+        padding: 5.5rem 0 5rem;
+    }
+
+    .hero-sticker-1,
+    .hero-sticker-2,
+    .hero-sticker-3 {
+        font-size: .9rem;
+        padding: .4rem .8rem;
+        border-width: 4px;
+    }
+
+    .hero-sticker-1 { top: .75rem; right: 6%; }
+    .hero-sticker-3 { top: 4rem; bottom: auto; left: 6%; right: auto; z-index: 4; }
+    .is-2027 .hero-right {
+        padding: 7.5rem 0 5.5rem;
+    }
+
+    .hero-sticker-2 { bottom: 1.25rem; left: auto; right: 8%; }
+
+    .hero-sticker-4,
+    .hero-sticker-5,
+    .hero-sticker-6 {
         display: none;
     }
 }
@@ -493,6 +621,11 @@ dialog.waitlist {
     .js .fade-in {
         opacity: 1;
         transform: none;
+    }
+
+    /* The ticker is already still */
+    .ticker-toggle {
+        display: none;
     }
 }
 

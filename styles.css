@@ -17,6 +17,7 @@ html {
 :root {
     --lime: #0ddb58;
     --red: #ff3535;
+    --red-deep: #d40000; /* keeps small white text above 4.5:1 */
     --yellow: #ffeb00;
     --cyan: #19ccac;
     --purple: #564aff;
@@ -93,6 +94,7 @@ nav {
 
 .nav-logo,
 .nav-cta,
+.nav-clock,
 .ticker-item,
 .hero-eyebrow,
 .hero h1,
@@ -161,7 +163,42 @@ h2,
     color: var(--black);
 }
 
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.nav-clock {
+    color: var(--lime);
+    border: 3px solid var(--lime);
+    padding: .45rem .7rem;
+    font-size: .95rem;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nav-clock-label {
+    margin-right: .4rem;
+    text-transform: uppercase;
+    font-size: .75rem;
+    letter-spacing: .08em;
+}
+
+.nav-clock.is-imminent {
+    background: var(--yellow);
+    border-color: var(--yellow);
+    color: var(--black);
+}
+
+.nav-clock:hover {
+    background: var(--lime);
+    color: var(--black);
+}
+
 .nav-cta {
+    white-space: nowrap;
     background: var(--lime);
     color: var(--black);
     border: 3px solid var(--black);
@@ -179,6 +216,7 @@ h2,
 }
 
 .ticker-wrap {
+    position: relative;
     width: 100%;
     overflow: hidden;
     background: var(--yellow);
@@ -193,6 +231,41 @@ h2,
     animation: ticker 20s linear infinite;
     white-space: nowrap;
     width: max-content;
+}
+
+.ticker-wrap.is-paused .ticker-track {
+    animation-play-state: paused;
+}
+
+.ticker-toggle {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 48px;
+    display: grid;
+    place-items: center;
+    background: var(--black);
+    color: var(--yellow);
+    border: 0;
+    cursor: pointer;
+}
+
+.ticker-toggle:focus-visible {
+    outline: 3px solid var(--white);
+    outline-offset: -6px;
+}
+
+.ticker-toggle svg {
+    width: 18px;
+    height: 18px;
+}
+
+.ticker-toggle .icon-play,
+.is-paused .ticker-toggle .icon-pause {
+    display: none;
+}
+
+.is-paused .ticker-toggle .icon-play {
+    display: block;
 }
 
 .ticker-group {
@@ -222,12 +295,14 @@ h2,
     }
 }
 
-.hero {
+/* Overrides the generic section padding so the hero fits on one screen */
+section.hero {
     position: relative;
-    min-height: 92vh;
+    min-height: min(calc(100svh - 112px), 860px);
+    padding: 0;
     background: var(--black);
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     overflow: hidden;
 }
 
@@ -235,7 +310,7 @@ h2,
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 5rem 3rem 5rem 4rem;
+    padding: 2.5rem 1.5rem 2.5rem clamp(2rem, 5vw, 4rem);
     position: relative;
     z-index: 2;
 }
@@ -249,17 +324,17 @@ h2,
     text-transform: uppercase;
     padding: .3rem .8rem;
     border: var(--ol);
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
     width: fit-content;
     transform: rotate(-1deg);
 }
 
 .hero h1 {
-    font-size: clamp(4rem, 9vw, 8rem);
+    font-size: clamp(3.5rem, min(8.5vw, 12svh), 7.5rem);
     line-height: .88;
     letter-spacing: -.03em;
     color: var(--white);
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
 }
 
 .hero h1 .line-accent {
@@ -273,11 +348,11 @@ h2,
 }
 
 .hero-sub {
-    font-size: 1.25rem;
-    line-height: 1.7;
+    font-size: 1.125rem;
+    line-height: 1.6;
     color: #aaa;
-    max-width: 420px;
-    margin-bottom: 2.5rem;
+    max-width: 480px;
+    margin-bottom: 1.75rem;
 }
 
 .hero-sub strong {
@@ -340,7 +415,7 @@ h2,
 }
 
 .coin-hero {
-    --coin-size: clamp(20rem, 32vw, 24rem);
+    --coin-size: clamp(15rem, min(26vw, 40svh), 22rem);
     --coin-gold: #ffc918;
     --coin-gold-deep: #d48f00;
     --coin-gold-edge: #a86800;
@@ -354,7 +429,7 @@ h2,
     justify-content: center;
     font-size: calc(var(--coin-size) / 4);
     perspective: 1200px;
-    transform: translate(-1rem, -3.5rem);
+    transform: translateY(-3rem);
 }
 
 .coin-stack,
@@ -662,10 +737,10 @@ h2,
 }
 
 .hero-sticker-1 {
-    top: 12%;
+    top: 8%;
     right: 8%;
     background: var(--lime);
-    color: var(--purple);
+    color: var(--black);
     font-size: 1.2rem;
     text-transform: uppercase;
     padding: .6rem 1.4rem;
@@ -675,8 +750,8 @@ h2,
 }
 
 .hero-sticker-2 {
-    bottom: 10%;
-    left: -8%;
+    bottom: 6%;
+    left: 2%;
     background: var(--cyan);
     color: var(--black);
     font-family: var(--font-marker);
@@ -688,10 +763,10 @@ h2,
 }
 
 .hero-sticker-3 {
-    bottom: 30%;
+    bottom: 12%;
     right: 5%;
     background: var(--purple);
-    color: var(--lime);
+    color: var(--white);
     font-size: 1rem;
     text-transform: uppercase;
     letter-spacing: .1em;
@@ -702,10 +777,10 @@ h2,
 }
 
 .hero-sticker-4 {
-    top: 15%;
-    left: -12%;
+    top: 12%;
+    left: 4%;
     background: var(--pink);
-    color: var(--yellow);
+    color: var(--black);
     font-family: var(--font-marker);
     font-size: 1.1rem;
     padding: .6rem 1.4rem;
@@ -715,10 +790,10 @@ h2,
 }
 
 .hero-sticker-5 {
-    bottom: 38%;
-    left: -4%;
+    top: 32%;
+    left: 2%;
     background: var(--yellow);
-    color: var(--red);
+    color: #b00020;
     font-size: 1.1rem;
     text-transform: uppercase;
     padding: .6rem 1.4rem;
@@ -729,8 +804,8 @@ h2,
 }
 
 .hero-sticker-6 {
-    top: 40%;
-    right: 15%;
+    top: 24%;
+    right: 5%;
     background: var(--white);
     color: var(--black);
     font-size: 1.4rem;
@@ -809,7 +884,7 @@ h2,
 }
 
 .dead-line {
-    background: var(--red);
+    background: var(--red-deep);
     border-bottom: var(--ol-thick);
     padding: 1rem 2rem;
     text-align: center;
@@ -818,7 +893,7 @@ h2,
 
 @keyframes blink-bg {
     50% {
-        background: #cc0000;
+        background: #a80000;
     }
 }
 
@@ -978,7 +1053,7 @@ h2 em {
     position: absolute;
     top: -2rem;
     right: -.75rem;
-    background: var(--red);
+    background: var(--red-deep);
     color: #fff;
     font-size: .875rem;
     text-transform: uppercase;
@@ -1032,7 +1107,7 @@ footer {
 }
 
 .cards-grid {
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 }
 
 .card {
@@ -1183,31 +1258,14 @@ footer {
     color: var(--black);
 }
 
-.tokenomics .lead {
-    color: rgba(255, 255, 255, .85);
-}
-
+.tokenomics .lead,
 .tokenomics .lead strong {
-    color: var(--white);
+    color: var(--black);
 }
 
 /* Six cards: only 3 or 2 columns, so rows are always full */
 .toko-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-@media (max-width: 640px) {
-    .toko-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .toko-card {
-        padding: 1.5rem 1rem;
-    }
-
-    .toko-num {
-        font-size: 2.2rem;
-    }
 }
 
 /* Open cells: red shows through, only the black grid lines carry the structure */
@@ -1241,6 +1299,30 @@ footer {
     font-size: 1rem;
     color: var(--black);
     margin-top: .4rem;
+}
+
+@media (max-width: 640px) {
+    .toko-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .toko-card {
+        padding: 1.5rem .6rem;
+    }
+
+    .toko-num {
+        font-size: clamp(1.6rem, 8.5vw, 2.2rem);
+    }
+
+    .toko-label {
+        font-size: .85rem;
+        letter-spacing: .06em;
+        overflow-wrap: break-word;
+    }
+
+    .toko-note {
+        font-size: .95rem;
+    }
 }
 
 .cta-section {
@@ -1297,7 +1379,7 @@ footer {
 
 .sticker-lime {
     background: var(--lime);
-    color: var(--purple);
+    color: var(--black);
 }
 
 .sticker-cyan {
@@ -1307,23 +1389,23 @@ footer {
 
 .sticker-pink {
     background: var(--pink);
-    color: var(--yellow);
+    color: var(--black);
 }
 
 .sticker-yellow {
     background: var(--yellow);
-    color: var(--red);
+    color: #b00020;
 }
 
 .sticker-red {
     background: var(--red);
-    color: var(--yellow);
+    color: var(--black);
     border-color: var(--lime);
 }
 
 .sticker-purple {
     background: var(--purple);
-    color: var(--lime);
+    color: var(--white);
 }
 
 .sticker-white {
@@ -1409,7 +1491,50 @@ footer a:hover {
 
 .is-2027 .js-acquire {
     background: var(--red);
+    color: var(--black);
+}
+
+.is-2027 .js-acquire.is-late-entry {
+    background: var(--yellow);
+}
+
+.is-2027 .nav-clock {
+    color: var(--red);
+    border-color: var(--red);
+}
+
+.is-2027 .nav-clock:hover {
+    background: var(--red);
+    color: var(--black);
+}
+
+/* Stays in the accessibility tree while empty so screen readers announce it */
+.late-note {
+    position: fixed;
+    left: 50%;
+    bottom: 1.25rem;
+    z-index: 300;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(34rem, calc(100vw - 2rem));
+    padding: .8rem 1.1rem;
+    background: var(--black);
     color: var(--white);
+    border: 3px solid var(--yellow);
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    pointer-events: none;
+}
+
+.late-note.is-top {
+    top: 80px;
+    bottom: auto;
+}
+
+.late-note:empty {
+    padding: 0;
+    border: 0;
 }
 
 .is-2027 .countdown-section {
@@ -1525,17 +1650,45 @@ footer a:hover {
 }
 
 .coin-dead .coin-stack {
-    transform: translateY(1.35em);
+    transform: translateY(.9em);
 }
 
 .coin-dead .coin-layers {
-    transform: translateY(.9em) rotateX(76deg);
+    transform: rotateX(64deg);
     animation: coin-topple 1.6s cubic-bezier(.3, 0, .4, 1) both;
+}
+
+/* The faces sit a full em apart for the spin, which would show two discs once the coin
+   lies flat. Land on the front face alone and draw its thickness as a solid rim. */
+.coin-dead .coin-face-front {
+    transform: none;
+    box-shadow: inset 0 0 0 .22em rgba(255, 249, 205, .7), inset 0 0 0 .45em rgba(0, 0, 0, .14), 0 .08em 0 var(--coin-gold-edge), 0 .16em 0 var(--coin-gold-edge), 0 .24em 0 var(--coin-gold-edge), 0 .32em 0 var(--coin-gold-deep), 0 .4em 0 var(--coin-gold-edge), 0 .48em 0 var(--coin-gold-edge), 0 .56em 0 var(--coin-gold-edge), 0 .7em 0 var(--black);
+    animation: coin-land 1.6s cubic-bezier(.3, 0, .4, 1) both;
+}
+
+.coin-dead .coin-face:not(.coin-face-front),
+.coin-dead .coin-edge {
+    visibility: hidden;
+    animation: coin-shed 1.6s both;
 }
 
 .coin-dead .coin-shadow {
     opacity: .5;
-    transform: translateX(-50%) scale(1.05);
+    bottom: .55em;
+    transform: translateX(-50%) scale(1.1);
+    background: rgba(255, 201, 24, .1);
+}
+
+@keyframes coin-land {
+    0%, 60% {
+        transform: translate3d(0, 0, .5em);
+        box-shadow: inset 0 0 0 .22em rgba(255, 249, 205, .7), inset 0 0 0 .45em rgba(0, 0, 0, .14), 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent;
+    }
+}
+
+@keyframes coin-shed {
+    0%, 70% { visibility: visible; }
+    71%, 100% { visibility: hidden; }
 }
 
 @keyframes coin-topple {
@@ -1556,7 +1709,7 @@ footer a:hover {
     }
 
     100% {
-        transform: translateY(.9em) rotateX(76deg);
+        transform: rotateX(64deg);
     }
 }
 

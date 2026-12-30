@@ -40,21 +40,24 @@
         'Expired ✓', 'Still No Metals', 'Now What?', 'Do Nothing Forever', '$2027',
     ];
 
+    // Detached stand-ins keep this script running against briefly cached older markup
+    const optional = sel => document.querySelector(sel) || document.createElement('div');
+
+    // Compact clock in the nav, so the countdown is in view wherever the visitor is
+    const navClock = optional('.nav-clock');
+    const navClockTime = optional('.nav-clock-time');
+
     // The permanent post-deadline page: red clock counting up, rewritten copy
     const applyAfterlife = () => {
         document.documentElement.classList.add('is-2027');
-        document.querySelector('.countdown-label').textContent = 'Time Tezos has survived past its expiry date';
+        document.querySelectorAll('[data-after]').forEach(el => el.textContent = el.dataset.after);
+        document.querySelectorAll('[data-era]').forEach(el => el.hidden = el.dataset.era !== 'post');
+        document.querySelector('.coin-hero').setAttribute('aria-label', 'Toppled gold $2027 coin');
         document.querySelector('.countdown-caption').textContent = "We'll update this when it dies. Probably.";
         section.querySelectorAll('.countdown-unit-label').forEach(l => l.innerHTML = `${l.textContent}<small>overdue</small>`);
         document.querySelectorAll('.ticker-group').forEach(g =>
             g.innerHTML = TICKER_2027.map(t => `<span class="ticker-item">${t}</span>`).join(''));
-        document.querySelector('.dead-line p').textContent = 'WARNING — YOU ARE NOW HOLDING EXACTLY NOTHING. AS PROMISED.';
-        document.querySelector('.hero-eyebrow').textContent = 'Built on Tezos. Expired 2027.';
-        document.querySelector('.hero-sticker-3').textContent = 'Expired ✓';
-        document.querySelectorAll('.js-acquire').forEach(btn => {
-            btn.textContent = 'Too late.';
-            btn.setAttribute('aria-disabled', 'true');
-        });
+        document.querySelectorAll('.js-acquire').forEach(btn => btn.textContent = 'Too late.');
     };
 
     const killCoin = () => document.querySelector('.coin-hero').classList.add('coin-dead');
@@ -81,6 +84,10 @@
     let afterlife = false, wasCounting = false;
     const enterAfterlife = live => {
         afterlife = true;
+        // Only visitors who were here for the switch keep the nav link afterward
+        navClock.hidden = !live;
+        navClock.classList.remove('is-imminent');
+        if (live) navClockTime.textContent = 'RIP ↓';
         if (live && !reducedMotion) return playDoom();
         killCoin();
         applyAfterlife();
@@ -88,10 +95,11 @@
 
     const pad = (n, len = 2) => String(n).padStart(len, '0');
     const render = ms => {
-        cd[0].textContent = pad(Math.floor(ms / 86400000), 3);
-        cd[1].textContent = pad(Math.floor(ms % 86400000 / 3600000));
-        cd[2].textContent = pad(Math.floor(ms % 3600000 / 60000));
-        cd[3].textContent = pad(Math.floor(ms % 60000 / 1000));
+        const d = Math.floor(ms / 86400000);
+        const hms = [ms % 86400000 / 3600000, ms % 3600000 / 60000, ms % 60000 / 1000].map(n => pad(Math.floor(n)));
+        cd[0].textContent = pad(d, 3);
+        hms.forEach((v, i) => cd[i + 1].textContent = v);
+        if (!afterlife) navClockTime.textContent = (d ? `${d}d ` : '') + hms.join(':');
     };
 
     // Counts down to the deadline, then keeps going as a count-up of time overdue
@@ -99,6 +107,8 @@
         const diff = DEADLINE - now();
         if (diff > 0) {
             wasCounting = true;
+            navClock.hidden = false;
+            navClock.classList.toggle('is-imminent', diff <= 600000); // last ten minutes
             return render(diff);
         }
         if (!afterlife) enterAfterlife(wasCounting);
@@ -106,6 +116,16 @@
     }
     tick();
     setInterval(tick, 1000);
+
+    // ---------- Ticker pause ----------
+
+    const ticker = document.querySelector('.ticker-wrap');
+    const tickerToggle = optional('.ticker-toggle');
+    tickerToggle.hidden = false;
+    tickerToggle.addEventListener('click', () => {
+        const paused = ticker.classList.toggle('is-paused');
+        tickerToggle.setAttribute('aria-label', paused ? 'Play ticker' : 'Pause ticker');
+    });
 
     // ---------- Scroll reveal ----------
 
@@ -115,6 +135,8 @@
         observer.unobserve(target);
     }), { threshold: 0.1 });
     document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+    // Hide content for the reveal only now, so it stays visible if this script fails
+    document.documentElement.classList.add('js');
 
     // ---------- Dialog plumbing ----------
 
@@ -140,9 +162,40 @@
     document.querySelectorAll('[data-close]').forEach(btn =>
         btn.addEventListener('click', () => btn.closest('dialog').close()));
 
+    // After the deadline, the first press refuses and turns the button into a way in
+    const LATE_ENTRY = {
+        pow: { label: 'Enter anyway →', note: 'Too late. $2027 expired. Press "Enter anyway" to do nothing in its memory.' },
+        waitlist: { label: 'Queue anyway →', note: 'Too late. The line closed in 2027. Press "Queue anyway" to join it regardless.' },
+    };
+    const lateNote = optional('.late-note');
+    const refusedAt = {};
+    let lateTimer = 0;
+    const hideLateNote = () => {
+        clearTimeout(lateTimer);
+        lateNote.textContent = '';
+    };
+
     document.querySelectorAll('[data-action]').forEach(btn => btn.addEventListener('click', () => {
-        if (afterlife && btn.classList.contains('js-acquire')) return nope(btn);
         const name = btn.dataset.action;
+        if (afterlife && btn.classList.contains('js-acquire')) {
+            if (doomHold) return nope(btn); // the clock is still falling apart
+            if (!(name in refusedAt)) {
+                refusedAt[name] = performance.now();
+                document.querySelectorAll(`.js-acquire[data-action="${name}"]`).forEach(b => {
+                    b.textContent = LATE_ENTRY[name].label;
+                    b.classList.add('is-late-entry');
+                });
+                nope(btn);
+                hideLateNote();
+                // Keep the notice clear of the button the visitor is about to press again
+                lateNote.classList.toggle('is-top', btn.getBoundingClientRect().top > innerHeight / 2);
+                lateNote.textContent = LATE_ENTRY[name].note;
+                lateTimer = setTimeout(hideLateNote, 7000);
+                return;
+            }
+            if (performance.now() - refusedAt[name] < 400) return; // a double click shouldn't skip the refusal
+            hideLateNote();
+        }
         lastOpener = btn;
         hooks[name]?.open?.();
         dialogs[name].showModal();
@@ -172,6 +225,7 @@
 
         let running = false, startT = 0, raf = 0, armTimer = 0, origin = null;
         let attempts = 0, violatedAt = 0, cert = null;
+        const lateCopy = [...pow.querySelectorAll('[data-late]')].map(el => [el, el.textContent]);
 
         const render = msLeft => {
             time.textContent = (msLeft / 1000).toFixed(2);
@@ -248,7 +302,9 @@
 
         const succeed = () => {
             stop();
+            lateCopy.forEach(([el, pre]) => el.textContent = afterlife ? el.dataset.late : pre);
             cert = {
+                late: afterlife,
                 serial: `VAE-${Math.random().toString(16).slice(2, 6).toUpperCase()}-2027`,
                 issued: new Date().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
                 attempts: attempts === 1 ? '1 (suspiciously calm)' : String(attempts),
@@ -258,8 +314,10 @@
             document.getElementById('cert-date').textContent = cert.issued;
             document.getElementById('cert-attempts').textContent = cert.attempts;
             const url = location.href.split(/[?#]/)[0];
-            shareLink.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(
-                `I did absolutely nothing for 20.27 seconds and was rewarded with nothing. Proof-of-Waiting verified. $2027 ${url}`);
+            const brag = cert.late
+                ? 'I missed the $2027 deadline and did absolutely nothing for 20.27 seconds anyway. Rewarded with nothing, posthumously.'
+                : 'I did absolutely nothing for 20.27 seconds and was rewarded with nothing. Proof-of-Waiting verified.';
+            shareLink.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(`${brag} $2027 ${url}`);
             showPanel(pow, 'cert');
             certTitle.focus();
         };
@@ -274,14 +332,14 @@
                 render(DURATION);
                 status.textContent = 'Hands off the mouse, keyboard, trackpad and tabs.';
                 attemptsEl.textContent = attempts ? `Failed attempts: ${attempts}` : '';
-                startBtn.textContent = "I'm ready to do nothing";
+                startBtn.textContent = afterlife ? "I'm late, but ready to do nothing" : "I'm ready to do nothing";
                 startBtn.hidden = false;
             },
             close: stop,
         };
     }
 
-    function downloadCertificate({ serial, issued, attempts }) {
+    function downloadCertificate({ serial, issued, attempts, late }) {
         const c = document.createElement('canvas');
         c.width = 1200;
         c.height = 630;
@@ -302,10 +360,10 @@
 
         g.fillStyle = '#0f0f0f';
         g.textAlign = 'center';
-        fit('PROOF-OF-WAITING™ · OFFICIAL RECORD', 600, 130, 22, body, 900, '700');
-        fit('CERTIFICATE OF INACTION', 600, 222, 72, display, 960);
+        fit(`PROOF-OF-WAITING™ · ${late ? 'POSTHUMOUS' : 'OFFICIAL'} RECORD`, 600, 130, 22, body, 900, '700');
+        fit(late ? 'CERTIFICATE OF LATE INACTION' : 'CERTIFICATE OF INACTION', 600, 222, 72, display, 960);
         fit('This certifies that one anonymous holder did absolutely nothing', 600, 290, 30, body, 960);
-        fit('for 20.27 consecutive seconds.', 600, 334, 30, body, 960);
+        fit(late ? 'for 20.27 consecutive seconds, well after the deadline.' : 'for 20.27 consecutive seconds.', 600, 334, 30, body, 960);
         g.fillRect(140, 378, 920, 4);
 
         g.textAlign = 'left';
@@ -317,7 +375,7 @@
         });
 
         g.textAlign = 'center';
-        fit('Reward: nothing, exactly as promised.  ·  $2027', 560, 530, 20, body, 560, '700');
+        fit(late ? 'Reward: still nothing. The token expired.  ·  $2027' : 'Reward: nothing, exactly as promised.  ·  $2027', 560, 530, 20, body, 560, '700');
 
         g.save();
         g.translate(985, 512);
@@ -326,7 +384,7 @@
         g.strokeStyle = g.fillStyle = '#ff3535';
         g.lineWidth = 6;
         g.strokeRect(-130, -32, 260, 64);
-        fit('VERIFIED IDLE', 0, 12, 32, display, 230);
+        fit(late ? 'FASHIONABLY IDLE' : 'VERIFIED IDLE', 0, 12, 32, display, 230);
         g.restore();
 
         c.toBlob(blob => {
@@ -384,7 +442,9 @@
             showPanel(wl, 'line');
             note.textContent = joined
                 ? 'You rejoined the line. You are still #2,027.'
-                : 'Welcome. Please do nothing while you wait.';
+                : afterlife
+                    ? 'Welcome, belatedly. The event is over. Please do nothing while you wait.'
+                    : 'Welcome. Please do nothing while you wait.';
             joined = true;
 
             let n = 0;
@@ -410,7 +470,7 @@
         hooks.waitlist = {
             open() {
                 showPanel(wl, 'intro');
-                joinBtn.textContent = joined ? 'Rejoin the line' : 'Join the line';
+                joinBtn.textContent = joined ? 'Rejoin the line' : afterlife ? 'Join the line anyway' : 'Join the line';
             },
             close() {
                 timers.forEach(clearInterval);
