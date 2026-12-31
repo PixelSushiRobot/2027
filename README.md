@@ -11,7 +11,7 @@ Static HTML, CSS and vanilla JS. No build step, no dependencies.
 | `index.html` | Page markup and the three dialogs |
 | `styles.css` | Page styles |
 | `modals.css` | Dialog styles, responsive rules, reduced motion, print |
-| `app.js` | Countdown, scroll reveals, ticker pause, and dialog behavior |
+| `app.js` | Countdown and finale, scroll reveals, ticker pause, and dialog behavior |
 
 ## Running locally
 
@@ -35,16 +35,26 @@ After the deadline, all buy buttons turn red and read "Too late." The first pres
 
 Counts down to **Jan 1, 2027, 00:00 UTC**, the same moment for everyone. The caption shows the local equivalent. Change `DEADLINE` at the top of `app.js` to move it.
 
-At zero, visitors watching live see the clock flatline and fall apart while the hero coin topples over; it then rebuilds in red and **counts up** the time Tezos has survived past its expiry. Later visitors (and anyone with reduced motion on) go straight to the red count-up. The ticker, warning banner, hero, How It Works steps, tokenomics, final CTA, footer and buy buttons all switch to post-2027 copy. To add more, put the new text in a `data-after` attribute, or pair `data-era="pre"` and `data-era="post"` elements when the copy contains markup.
+Before the deadline, a **Watch the countdown** button in the nav scrolls to a spot that shows the hero coin and the clock together, or just the clock on screens too short for both. In the last minute it turns yellow, wiggles, and shows the seconds left. The page never scrolls on its own.
 
-Before the deadline, a compact countdown in the nav links to the full clock from anywhere on the page. It turns yellow in the last ten minutes and stays as a link for visitors who watched the switch.
+At zero, visitors who have the page open see the clock flatline and fall apart while the hero coin topples over; the clock then rebuilds in red and **counts up** the time Tezos has survived past its expiry.
+
+- If the clock is offscreen at zero, it holds at zero and plays its finale once, when the visitor scrolls to it. The count-up then shows the true time since the deadline. The rest of the page switches over right away.
+- The coin topple waits separately until the coin is in view.
+- While the clock's finale is waiting, the nav button reads **Watch the finale**. Afterward it becomes a **RIP ↓** link to the clock.
+- Both animations also wait while the tab is in the background or a dialog is open.
+
+Later visitors go straight to the red count-up without the nav button. With reduced motion on, the page switches instantly and nothing is held.
+
+The ticker, warning banner, hero, How It Works steps, tokenomics, final CTA, footer and buy buttons all switch to post-2027 copy. To add more, put the new text in a `data-after` attribute, or pair `data-era="pre"` and `data-era="post"` elements when the copy contains markup.
 
 ### Testing the deadline
 
 Append a query string to the URL:
 
 - `?simulate=2027` jumps past the deadline
-- `?simulate=15` starts 15 seconds before it, to watch the switch
+- `?simulate=15` starts 15 seconds before it, to watch the switch. Stay at the top of the page to see the held finale, or press **Watch the countdown** to see it live.
+- `?simulate=70` shows the nav button changing as the last minute begins
 
 ## Deploying changes
 

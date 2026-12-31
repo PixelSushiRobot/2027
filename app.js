@@ -43,37 +43,118 @@
     // Detached stand-ins keep this script running against briefly cached older markup
     const optional = sel => document.querySelector(sel) || document.createElement('div');
 
-    // Compact clock in the nav, so the countdown is in view wherever the visitor is
+    // "Watch the countdown" in the nav, so the finale is one tap away wherever the visitor is
+    const nav = document.querySelector('nav');
     const navClock = optional('.nav-clock');
+    const navClockLabel = optional('.nav-clock-label');
     const navClockTime = optional('.nav-clock-time');
+    const grid = section.querySelector('.countdown-grid');
+    const coin = document.querySelector('.coin-hero');
+    const coinStack = coin.querySelector('.coin-stack');
+    const coinArea = document.querySelector('.hero-right');
 
-    // The permanent post-deadline page: red clock counting up, rewritten copy
-    const applyAfterlife = () => {
+    const swapCopy = (root, skip = () => false) => root.querySelectorAll('[data-after], [data-era]').forEach(el => {
+        if (skip(el)) return;
+        if ('after' in el.dataset) el.textContent = el.dataset.after;
+        if ('era' in el.dataset) el.hidden = el.dataset.era !== 'post';
+    });
+
+    // The permanent post-deadline page, in three parts that can arrive separately
+    let pageDone = false;
+    const applyPage = () => {
+        if (pageDone) return;
+        pageDone = true;
         document.documentElement.classList.add('is-2027');
-        document.querySelectorAll('[data-after]').forEach(el => el.textContent = el.dataset.after);
-        document.querySelectorAll('[data-era]').forEach(el => el.hidden = el.dataset.era !== 'post');
-        document.querySelector('.coin-hero').setAttribute('aria-label', 'Toppled gold $2027 coin');
-        document.querySelector('.countdown-caption').textContent = "We'll update this when it dies. Probably.";
-        section.querySelectorAll('.countdown-unit-label').forEach(l => l.innerHTML = `${l.textContent}<small>overdue</small>`);
+        swapCopy(document, el => section.contains(el));
         document.querySelectorAll('.ticker-group').forEach(g =>
             g.innerHTML = TICKER_2027.map(t => `<span class="ticker-item">${t}</span>`).join(''));
         document.querySelectorAll('.js-acquire').forEach(btn => btn.textContent = 'Too late.');
     };
 
-    const killCoin = () => document.querySelector('.coin-hero').classList.add('coin-dead');
+    // Red clock counting up
+    const applyClock = () => {
+        section.classList.add('clock-2027');
+        swapCopy(section);
+        document.querySelector('.countdown-caption').textContent = "We'll update this when it dies. Probably.";
+        section.querySelectorAll('.countdown-unit-label').forEach(l => l.innerHTML = `${l.textContent}<small>overdue</small>`);
+    };
 
-    // Live viewers only: flatline, clock falls apart, coin topples, clock rebuilds counting up
-    let doomHold = false;
-    const playDoom = () => {
-        doomHold = true;
-        section.classList.add('doom-flatline');
+    const killCoin = () => {
+        coin.classList.add('coin-dead');
+        coin.setAttribute('aria-label', 'Toppled gold $2027 coin');
+    };
+    // The stacked layout gives back the coin's bounce room once it lies flat
+    const landCoin = () => coinArea.classList.add('coin-landed');
+
+    const setNavClock = (label, time, urgent) => {
+        if (navClockLabel.textContent !== label) navClockLabel.textContent = label;
+        if (navClockTime.textContent !== time) navClockTime.textContent = time;
+        navClockLabel.hidden = !label;
+        navClockTime.hidden = !time;
+        navClock.classList.toggle('is-imminent', urgent);
+    };
+
+    // ---------- Framing the coin and the clock ----------
+
+    const docBox = el => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top + scrollY, bottom: r.bottom + scrollY };
+    };
+    // Where the coin stands as it topples, ignoring its bounce
+    const coinBox = () => {
+        if (coinArea.classList.contains('coin-landed')) return docBox(coinStack);
+        const size = coinStack.offsetHeight;
+        const bottom = docBox(coin).bottom + size * .9 / 4;
+        return { top: bottom - size, bottom };
+    };
+    const viewHeight = () => innerHeight - nav.offsetHeight;
+    const inView = ({ top, bottom }) => {
+        const seen = Math.min(bottom, scrollY + innerHeight) - Math.max(top, scrollY + nav.offsetHeight);
+        return seen >= .7 * Math.min(bottom - top, viewHeight());
+    };
+
+    // Scroll position that shows the coin and the clock together, or just the clock if both can't fit
+    const finaleScroll = () => {
+        const view = viewHeight(), margin = 12;
+        const c = coinBox(), g = docBox(grid), s = docBox(section);
+        let top, bottom;
+        // On a near miss, let a sliver of the coin's top slip under the nav
+        if (g.bottom - c.top + margin <= view + (c.bottom - c.top) * .1) {
+            top = Math.max(c.top - margin, g.bottom + margin - view);
+            // Take in as much of the clock's section below the digits as there is room for
+            bottom = Math.min(s.bottom, Math.max(g.bottom + margin, top + view));
+        } else if (s.bottom - s.top <= view) {
+            return s.top - nav.offsetHeight;
+        } else {
+            ({ top, bottom } = g);
+        }
+        return Math.max(0, Math.round((top + bottom) / 2 - view / 2 - nav.offsetHeight));
+    };
+
+    // ---------- The finale ----------
+
+    // Live viewers only: flatline, clock falls apart, coin topples, clock rebuilds counting up.
+    // Each part waits until it can actually be seen.
+    let clockWaiting = false, coinWaiting = false, doomHold = false, syncUntil = 0;
+
+    const topple = delay => {
+        coinWaiting = false;
         setTimeout(() => {
-            section.classList.add('doom-fall');
             killCoin();
-        }, 1300);
+            setTimeout(() => steadily(landCoin), 1700);
+        }, delay);
+    };
+
+    const playDoom = () => {
+        clockWaiting = false;
+        doomHold = true;
+        syncUntil = performance.now() + 1300;
+        setNavClock('', 'RIP ↓', false);
+        section.classList.add('doom-flatline');
+        setTimeout(() => section.classList.add('doom-fall'), 1300);
         setTimeout(() => {
             section.classList.remove('doom-flatline', 'doom-fall');
-            applyAfterlife();
+            steadily(() => { applyPage(); applyClock(); });
             section.classList.add('doom-rebuild');
             doomHold = false;
             tick();
@@ -81,16 +162,95 @@
         }, 3000);
     };
 
+    const watchable = () => !document.hidden && !document.querySelector('dialog[open]');
+
+    let glide = null, settleTimer = 0, framedAt = null;
+
+    // Apply a change that can resize the hero without jolting the finale out of view
+    const steadily = change => {
+        const framed = framedAt !== null && Math.abs(scrollY - framedAt) < 2;
+        const anchor = inView(coinBox()) ? coinBox : inView(docBox(grid)) ? () => docBox(grid) : null;
+        const before = anchor && anchor().top - scrollY;
+        change();
+        if (glide) return;
+        if (framed) framedAt = finaleScroll();
+        const to = framed ? framedAt : anchor ? anchor().top - before : scrollY;
+        if (Math.abs(to - scrollY) < 1) return;
+        const root = document.documentElement.style;
+        root.scrollBehavior = 'auto';
+        scrollTo(0, to);
+        root.scrollBehavior = '';
+    };
+    const onReturn = () => settle(400);
+    const stopWatching = () => {
+        removeEventListener('scroll', onScroll);
+        removeEventListener('resize', onScroll);
+        document.removeEventListener('visibilitychange', onReturn);
+    };
+
+    function checkFinale() {
+        if (!clockWaiting && !coinWaiting) return stopWatching();
+        if (glide || settleTimer || !watchable()) return;
+        if (clockWaiting && inView(docBox(grid))) playDoom();
+        if (coinWaiting && inView(coinBox())) topple(Math.max(0, syncUntil - performance.now()));
+        if (!clockWaiting && !coinWaiting) stopWatching();
+    }
+
+    // Wait for scrolling to pause, so flinging past the finale doesn't use it up
+    function settle(ms) {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => { settleTimer = 0; checkFinale(); }, ms);
+    }
+    function onScroll() {
+        if (!glide) return settle(150);
+        if (Math.abs(scrollY - glide.target) < 2) return endGlide();
+        clearTimeout(glide.timer);
+        glide.timer = setTimeout(endGlide, 250);
+    }
+    function endGlide() {
+        if (!glide) return;
+        clearTimeout(glide.timer);
+        glide = null;
+        settle(100);
+    }
+
+    navClock.addEventListener('click', e => {
+        // Once the finale has played, this is the plain link to the clock again
+        if (afterlife && !clockWaiting) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        const target = framedAt = finaleScroll();
+        section.focus({ preventScroll: true });
+        if (Math.abs(scrollY - target) < 2) return checkFinale();
+        if (glide) clearTimeout(glide.timer);
+        // Hold the finale until the page arrives, so the coin and clock start together
+        glide = { target, timer: setTimeout(endGlide, 600) };
+        scrollTo({ top: target, behavior: reducedMotion ? 'auto' : 'smooth' });
+    });
+
     let afterlife = false, wasCounting = false;
     const enterAfterlife = live => {
         afterlife = true;
         // Only visitors who were here for the switch keep the nav link afterward
         navClock.hidden = !live;
-        navClock.classList.remove('is-imminent');
-        if (live) navClockTime.textContent = 'RIP ↓';
-        if (live && !reducedMotion) return playDoom();
+        if (live && !reducedMotion) {
+            clockWaiting = coinWaiting = true;
+            addEventListener('scroll', onScroll, { passive: true });
+            addEventListener('resize', onScroll);
+            document.addEventListener('visibilitychange', onReturn);
+            checkFinale();
+            if (clockWaiting) {
+                // The rest of the page moves on without the clock
+                steadily(applyPage);
+                setNavClock('Watch the finale', '', true);
+            }
+            return;
+        }
+        setNavClock('', 'RIP ↓', false);
         killCoin();
-        applyAfterlife();
+        landCoin();
+        applyPage();
+        applyClock();
     };
 
     const pad = (n, len = 2) => String(n).padStart(len, '0');
@@ -99,7 +259,6 @@
         const hms = [ms % 86400000 / 3600000, ms % 3600000 / 60000, ms % 60000 / 1000].map(n => pad(Math.floor(n)));
         cd[0].textContent = pad(d, 3);
         hms.forEach((v, i) => cd[i + 1].textContent = v);
-        if (!afterlife) navClockTime.textContent = (d ? `${d}d ` : '') + hms.join(':');
     };
 
     // Counts down to the deadline, then keeps going as a count-up of time overdue
@@ -108,11 +267,13 @@
         if (diff > 0) {
             wasCounting = true;
             navClock.hidden = false;
-            navClock.classList.toggle('is-imminent', diff <= 600000); // last ten minutes
+            const lastMinute = diff < 60000;
+            setNavClock('Watch the countdown', lastMinute ? `${Math.floor(diff / 1000)}s` : '', lastMinute);
             return render(diff);
         }
         if (!afterlife) enterAfterlife(wasCounting);
-        render(doomHold ? 0 : -diff);
+        else checkFinale();
+        render(doomHold || clockWaiting ? 0 : -diff);
     }
     tick();
     setInterval(tick, 1000);
@@ -156,6 +317,7 @@
         dialog.addEventListener('close', () => {
             hooks[name]?.close?.();
             lastOpener?.focus();
+            if (clockWaiting || coinWaiting) onReturn();
         });
     });
 

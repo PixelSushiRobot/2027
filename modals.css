@@ -398,12 +398,9 @@ dialog.waitlist {
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1180px) {
-    .nav-clock-label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
+    .nav-clock {
+        padding: .4rem .6rem;
+        font-size: .85rem;
     }
 
     nav {
@@ -462,27 +459,27 @@ dialog.waitlist {
     .hero-sticker-6 { top: 26%; right: 3%; }
 
     /* A flat coin needs far less height than a bouncing one */
-    .is-2027 .hero-right {
+    .coin-landed {
         padding: 7rem 0 6rem;
     }
 
-    .is-2027 .coin-hero {
+    .coin-landed .coin-hero {
         height: calc(var(--coin-size) * .6);
         justify-content: center;
         align-items: center;
         transform: none;
     }
 
-    .is-2027 .coin-dead .coin-stack {
+    .coin-landed .coin-stack {
         transform: none;
     }
 
-    .is-2027 .coin-dead .coin-shadow {
+    .coin-landed .coin-shadow {
         bottom: 0;
     }
 
-    .is-2027 .hero-sticker-5 { display: none; }
-    .is-2027 .hero-sticker-6 { display: none; }
+    .coin-landed .hero-sticker-5 { display: none; }
+    .coin-landed .hero-sticker-6 { display: none; }
 }
 
 @media (max-width: 900px) {
@@ -542,9 +539,27 @@ dialog.waitlist {
     }
 
     .nav-clock {
-        padding: .35rem .4rem;
+        gap: .35rem;
+        padding: .3rem .45rem;
         border-width: 2px;
-        font-size: .75rem;
+        font-size: .72rem;
+        line-height: 1.15;
+        text-align: center;
+    }
+
+    .nav-clock-label {
+        max-width: 7.6em;
+        white-space: normal;
+        text-wrap: balance;
+    }
+
+    .nav-clock.is-imminent {
+        box-shadow: 3px 3px 0 var(--red);
+    }
+
+    .nav-clock.is-imminent .nav-clock-time {
+        min-width: 2.8em;
+        padding: .25em .25em;
     }
 
     .nav-cta {
@@ -581,7 +596,7 @@ dialog.waitlist {
 
     .hero-sticker-1 { top: .75rem; right: 6%; }
     .hero-sticker-3 { top: 4rem; bottom: auto; left: 6%; right: auto; z-index: 4; }
-    .is-2027 .hero-right {
+    .coin-landed {
         padding: 7.5rem 0 5.5rem;
     }
 
@@ -602,6 +617,25 @@ dialog.waitlist {
     .wl-stats,
     .cert-meta {
         grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 380px) {
+    .nav-clock {
+        gap: .25rem;
+        padding: .3rem .3rem;
+        font-size: .64rem;
+    }
+
+    .nav-clock.is-imminent .nav-clock-time {
+        min-width: 2.5em;
+        padding: .25em .15em;
+    }
+
+    /* Make room for "Enter anyway" beside the waiting finale */
+    nav:has(.nav-clock.is-imminent) .nav-cta.is-late-entry {
+        padding-inline: .3rem;
+        font-size: .64rem;
     }
 }
 
