@@ -545,6 +545,13 @@ section.hero {
     background: repeating-linear-gradient(180deg, var(--coin-gold-edge) 0 .22em, #f5bd0d .22em .42em, #8b5400 .42em .6em);
 }
 
+/* The edge is 1em wide, so its .18em side borders sit on the face planes and
+   paint a line across the coin. Clip those borders off. The face rims still
+   outline the coin. The fallen coin hides this edge, so its resting look stays. */
+.coin-hero .coin-edge {
+    clip-path: inset(0 .18em);
+}
+
 .coin-face-back-plate {
     transform: translate3d(0, 0, -.49em);
     background: radial-gradient(circle at 65% 65%, var(--coin-gold-highlight) 0 12%, #ffd54d 12% 36%, var(--coin-gold-deep) 100%);
