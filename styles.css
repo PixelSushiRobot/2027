@@ -508,24 +508,32 @@ section.hero {
     border-radius: 50%;
     border: .12em solid var(--black);
     box-shadow: inset 0 0 0 .22em rgba(255, 249, 205, .7), inset 0 0 0 .45em rgba(0, 0, 0, .14);
+    -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
 }
 
+/* The black outline matches the hero background and would read as a gap
+   between the face and the coin's edge, so the spinning coin goes without it.
+   The rim is a gradient here because Firefox distorts inset shadows at steep angles. */
 .coin-face {
-    background: radial-gradient(circle at 32% 30%, var(--coin-gold-highlight) 0 18%, #ffe567 18% 33%, var(--coin-gold) 33% 72%, var(--coin-gold-deep) 100%);
+    --coin-rim: radial-gradient(circle closest-side, transparent 0 calc(100% - .45em), rgba(0, 0, 0, .14) calc(100% - .45em) calc(100% - .22em), rgba(255, 249, 205, .7) calc(100% - .22em));
+    border-width: 0;
+    box-shadow: none;
+    background: var(--coin-rim), radial-gradient(circle at 32% 30%, var(--coin-gold-highlight) 0 18%, #ffe567 18% 33%, var(--coin-gold) 33% 72%, var(--coin-gold-deep) 100%);
 }
 
-.coin-face-front,
+.coin-face-front {
+    transform: translate3d(0, 0, .3em);
+}
+
 .coin-big-face-front {
     transform: translate3d(0, 0, .5em);
 }
 
-.coin-face-front-plate,
 .coin-big-face-front-plate {
     transform: translate3d(0, 0, .49em) rotateY(180deg);
 }
 
-.coin-edge,
 .coin-big-edge {
     top: 0;
     left: 50%;
@@ -541,25 +549,40 @@ section.hero {
     box-shadow: 0 0 0 .06em rgba(0, 0, 0, .18), inset 0 0 0 .12em rgba(255, 255, 255, .16);
 }
 
+/* The edge is a stack of discs parallel to the faces, filling the .6em between them.
+   Parallel layers never cut through a face, so no seam can show across it. */
 .coin-edge {
-    background: repeating-linear-gradient(180deg, var(--coin-gold-edge) 0 .22em, #f5bd0d .22em .42em, #8b5400 .42em .6em);
+    inset: 0;
+    transform-style: preserve-3d;
 }
 
-/* The edge is 1em wide, so its .18em side borders sit on the face planes and
-   paint a line across the coin. Clip those borders off. The face rims still
-   outline the coin. The fallen coin hides this edge, so its resting look stays. */
-.coin-hero .coin-edge {
-    clip-path: inset(0 .18em);
+.coin-edge i {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--coin-gold-edge);
+    transform: translate3d(0, 0, calc(var(--z) * .05em));
 }
 
-.coin-face-back-plate {
-    transform: translate3d(0, 0, -.49em);
-    background: radial-gradient(circle at 65% 65%, var(--coin-gold-highlight) 0 12%, #ffd54d 12% 36%, var(--coin-gold-deep) 100%);
+.coin-edge i:nth-child(6) {
+    background: var(--coin-gold-deep);
+}
+
+/* Fills the gaps between discs when the coin is seen edge-on. It stays inside the stack. */
+.coin-edge::before {
+    content: '';
+    position: absolute;
+    top: .04em;
+    bottom: .04em;
+    left: calc(50% - .25em);
+    width: .5em;
+    background: linear-gradient(90deg, var(--coin-gold-edge) 45%, var(--coin-gold-deep) 45% 55%, var(--coin-gold-edge) 55%);
+    transform: rotateY(90deg);
 }
 
 .coin-face-back {
-    transform: translate3d(0, 0, -.5em) rotateY(180deg);
-    background: radial-gradient(circle at 68% 68%, var(--coin-gold-highlight) 0 12%, #ffd54d 12% 36%, var(--coin-gold-deep) 100%);
+    transform: translate3d(0, 0, -.3em) rotateY(180deg);
+    background: var(--coin-rim), radial-gradient(circle at 68% 68%, var(--coin-gold-highlight) 0 12%, #ffd54d 12% 36%, var(--coin-gold-deep) 100%);
 }
 
 .coin-inscription {
@@ -1665,10 +1688,11 @@ footer a:hover {
     animation: coin-topple 1.6s cubic-bezier(.3, 0, .4, 1) both;
 }
 
-/* The faces sit a full em apart for the spin, which would show two discs once the coin
-   lies flat. Land on the front face alone and draw its thickness as a solid rim. */
+/* Land on the front face alone and draw its thickness as a solid rim. */
 .coin-dead .coin-face-front {
     transform: none;
+    border-width: .12em;
+    background: radial-gradient(circle at 32% 30%, var(--coin-gold-highlight) 0 18%, #ffe567 18% 33%, var(--coin-gold) 33% 72%, var(--coin-gold-deep) 100%);
     box-shadow: inset 0 0 0 .22em rgba(255, 249, 205, .7), inset 0 0 0 .45em rgba(0, 0, 0, .14), 0 .08em 0 var(--coin-gold-edge), 0 .16em 0 var(--coin-gold-edge), 0 .24em 0 var(--coin-gold-edge), 0 .32em 0 var(--coin-gold-deep), 0 .4em 0 var(--coin-gold-edge), 0 .48em 0 var(--coin-gold-edge), 0 .56em 0 var(--coin-gold-edge), 0 .7em 0 var(--black);
     animation: coin-land 1.6s cubic-bezier(.3, 0, .4, 1) both;
 }
@@ -1677,6 +1701,22 @@ footer a:hover {
 .coin-dead .coin-edge {
     visibility: hidden;
     animation: coin-shed 1.6s both;
+}
+
+/* The falling coin is never seen edge-on. Drop the filler, which would otherwise
+   leave a seam across the face in Firefox even after the edge is hidden. */
+.coin-dead .coin-edge::before {
+    content: none;
+}
+
+/* Keep the edge behind the front face while it moves back to the center. */
+.coin-dead .coin-edge {
+    animation: coin-shed 1.6s both, coin-follow 1.6s cubic-bezier(.3, 0, .4, 1) both;
+}
+
+@keyframes coin-follow {
+    0%, 60% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(0, 0, -.3em); }
 }
 
 .coin-dead .coin-shadow {
@@ -1688,7 +1728,8 @@ footer a:hover {
 
 @keyframes coin-land {
     0%, 60% {
-        transform: translate3d(0, 0, .5em);
+        transform: translate3d(0, 0, .3em);
+        border-width: 0;
         box-shadow: inset 0 0 0 .22em rgba(255, 249, 205, .7), inset 0 0 0 .45em rgba(0, 0, 0, .14), 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent;
     }
 }
