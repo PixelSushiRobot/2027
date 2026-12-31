@@ -170,31 +170,68 @@ h2,
 }
 
 .nav-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
     color: var(--lime);
     border: 3px solid var(--lime);
-    padding: .45rem .7rem;
+    padding: .45rem .8rem;
     font-size: .95rem;
     font-variant-numeric: tabular-nums;
     text-decoration: none;
     white-space: nowrap;
+    transition: transform .1s, box-shadow .1s;
 }
 
-.nav-clock-label {
-    margin-right: .4rem;
-    text-transform: uppercase;
-    font-size: .75rem;
-    letter-spacing: .08em;
-}
-
+/* Last minute, and while the finale waits to be watched */
 .nav-clock.is-imminent {
     background: var(--yellow);
     border-color: var(--yellow);
     color: var(--black);
+    box-shadow: 4px 4px 0 var(--red);
+    animation: nav-clock-nudge 2s ease-in-out infinite;
 }
 
-.nav-clock:hover {
-    background: var(--lime);
-    color: var(--black);
+.nav-clock.is-imminent .nav-clock-time {
+    min-width: 3.1em;
+    padding: .1em .35em;
+    background: var(--black);
+    color: var(--yellow);
+    text-align: center;
+}
+
+@keyframes nav-clock-nudge {
+
+    0%,
+    30%,
+    100% {
+        rotate: 0deg;
+        scale: 1;
+    }
+
+    8% {
+        rotate: -3deg;
+        scale: 1.06;
+    }
+
+    16% {
+        rotate: 3deg;
+        scale: 1.06;
+    }
+
+    24% {
+        rotate: -1.5deg;
+        scale: 1.03;
+    }
+}
+
+@media (hover: hover) {
+    .nav-clock:hover {
+        background: var(--lime);
+        border-color: var(--lime);
+        color: var(--black);
+        animation: none;
+    }
 }
 
 .nav-cta {
@@ -1528,12 +1565,12 @@ footer a:hover {
     background: var(--yellow);
 }
 
-.is-2027 .nav-clock {
+.is-2027 .nav-clock:not(.is-imminent) {
     color: var(--red);
     border-color: var(--red);
 }
 
-.is-2027 .nav-clock:hover {
+.is-2027 .nav-clock:not(.is-imminent):hover {
     background: var(--red);
     color: var(--black);
 }
@@ -1567,19 +1604,19 @@ footer a:hover {
     border: 0;
 }
 
-.is-2027 .countdown-section {
+.clock-2027 {
     background: var(--red);
 }
 
-.is-2027 .countdown-section::after {
+.clock-2027::after {
     content: 'WELP';
 }
 
-.is-2027 .countdown-num {
+.clock-2027 .countdown-num {
     color: var(--red);
 }
 
-.is-2027 .countdown-caption {
+.clock-2027 .countdown-caption {
     color: var(--black);
 }
 
